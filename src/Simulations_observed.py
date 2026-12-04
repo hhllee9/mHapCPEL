@@ -90,7 +90,8 @@ def run_simulation(args):
         test_engine='HypothesisTesting.unmat_observed_tests / mat_observed_tests',
         test_statistic='Sample group-1 mean minus group-2 mean; paired differences in mat mode',
         failure_policy='Fixed samples and attempts; an undefined sample invalidates only that metric',
-        redundant_metric_policy='qFDRP=1-RC; opposite differences and identical two-sided P-values',
+        redundant_metric_policy='none; qFDRP (equal weight per read pair) and RC are tested '
+                                'separately; with complete reads qFDRP = 1 - RC',
     )
     metric_values = np.full((len(rates), reps, 2, args.samples, len(methods)), np.nan)
     statistics = np.full((len(rates), reps, len(methods)), np.nan)
@@ -166,9 +167,6 @@ def run_simulation(args):
                         result = test(metric_values[level, iteration, 0],
                                       metric_values[level, iteration, 1],
                                       Lmax=args.permutations, test_types=methods)
-                        # These are complementary representations of the same read-pair score.
-                        if np.isfinite(result['qFDRP']).all() and np.isfinite(result['RC']).all():
-                            result['RC'] = (-result['qFDRP'][0], result['qFDRP'][1])
                         for k, name in enumerate(methods):
                             stat, pval = result[name]
                             if np.isfinite([stat, pval]).all() and 0 <= pval <= 1:

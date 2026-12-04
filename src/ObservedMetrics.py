@@ -2,8 +2,12 @@
 
 Zero means missing, not unmethylated. No imputation or CPEL fitting is used.
 PDR uses all input reads; CHALM uses nonempty reads; NME uses complete reads.
-qFDRP pools valid paired CpG comparisons, so qFDRP = 1 - RC. The diagnostic
-qFDRP_pair instead gives each eligible read pair equal weight.
+FDRP and qFDRP are region-level versions of the per-CpG scores of Scherer et al.
+(2020, Nucleic Acids Res 48:e46): over read pairs sharing at least one CpG,
+FDRP is the fraction of pairs that differ at any shared CpG and qFDRP is the
+mean, with equal weight per pair, of the fraction of shared CpGs that differ.
+The diagnostic qFDRP_pooled pools all shared-CpG comparisons, so it equals
+1 - RC; with complete reads qFDRP and qFDRP_pooled coincide.
 MeConcord NRC/NCC subtract their direction-specific expected concordance;
 diagnostic P_R/P_C use original ordered counts and are not group-test P-values.
 Undefined quantities remain NaN.
@@ -86,7 +90,7 @@ def _read_pair_statistics(
         "n_discordant_pairs": n_discordant_pairs,
         "Hsum": h_sum,
         "Dsum": d_sum,
-        "qFDRP_pair": _ratio(ratio_sum, n_valid_pairs),
+        "qFDRP": _ratio(ratio_sum, n_valid_pairs),
     }
 
 
@@ -178,7 +182,7 @@ def compute_region_metrics(
         "CHALM": _ratio(n_methylated_reads, n_effective_reads),
         "MCR": _ratio(concurrence_calls, n_observed),
         "FDRP": _ratio(n_discordant_pairs, n_valid_pairs),
-        "qFDRP": _ratio(d_sum, h_sum),
+        "qFDRP": pair_counts["qFDRP"],
         "RC": rc,
         "CC": cc,
         "NRC": float(rc - e_r),
@@ -209,7 +213,7 @@ def compute_region_metrics(
         "n_discordant_pairs": n_discordant_pairs,
         "Hsum": h_sum,
         "Dsum": d_sum,
-        "qFDRP_pair": pair_counts["qFDRP_pair"],
+        "qFDRP_pooled": _ratio(d_sum, h_sum),
         "mr": mr, "nr": nr, "tr": tr,
         "mc": mc, "nc": nc, "tc": tc,
         "mpr": mpr, "npr": npr, "mpc": mpc, "npc": npc,
