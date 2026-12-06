@@ -1,0 +1,8 @@
+# Inputs, outputs and the two CPELmHap checkouts are not tracked
+code/CPELmHap/
+code/CPELmHap_qfdrp/
+data/raw/
+data/interim/
+results/
+logs/
+__pycache__/
