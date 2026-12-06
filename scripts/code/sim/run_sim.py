@@ -6,7 +6,7 @@ Every replicate uses its own random streams derived from (seed, replicate, stage
 so results do not depend on the number of worker processes.
 
 For each replicate and each missingness level the script
-  1. simulates reads for 2 x m samples with the CPELmHap sampler (gen_xobs),
+  1. simulates reads for 2 x m samples with the mHapCPEL sampler (gen_xobs),
   2. optionally trims read ends (nested end masking, as in Supplementary S.2),
   3. fits CPEL to every sample with est_theta_sa (the estimator used in the paper),
   4. runs the model-based permutation tests (unmat_tests / mat_tests),
@@ -38,7 +38,7 @@ import numpy as np  # noqa: E402
 import scipy  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]          # scripts/
-CPEL_SRC = ROOT / "code" / "CPELmHap" / "src"
+CPEL_SRC = ROOT / "code" / "mHapCPEL" / "src"
 sys.path.insert(0, str(CPEL_SRC))
 
 import Inference as I  # noqa: E402
@@ -211,7 +211,7 @@ def main():
                reads=a.reads, reads_min=lo, reads_max=hi, missing=missing, perms=a.perms,
                workers=a.workers, python=platform.python_version(), numpy=np.__version__,
                scipy=scipy.__version__, host=platform.node(),
-               cpelmhap_commit=(ROOT / "code" / "CPELMHAP_COMMIT").read_text().strip(),
+               mhapcpel_commit=(ROOT / "code" / "MHAPCPEL_COMMIT").read_text().strip(),
                sources_sha256={p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in
                                [Path(__file__)] + [CPEL_SRC / f for f in
                                 ("Inference.py", "HypothesisTesting.py", "ObservedMetrics.py",

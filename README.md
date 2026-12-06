@@ -14,8 +14,8 @@ Our objective goes beyond migrating the algorithm to Python. Based on the CPEL m
 Clone the repository and install the dependencies:
 
 ```bash
-git clone [https://github.com/hhllee9/CPELmHap.git](https://github.com/hhllee9/CPELmHap.git)
-cd CPELmHap
+git clone [https://github.com/hhllee9/mHapCPEL.git](https://github.com/hhllee9/mHapCPEL.git)
+cd mHapCPEL
 
 # Install dependencies
 pip install numpy==1.23.4 pandas scipy pytabix statsmodels matplotlib

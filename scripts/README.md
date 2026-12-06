@@ -2,7 +2,7 @@
 
 Scripts for the analyses added or redone in the revision of "Unified quantification of DNA
 methylation haplotype metrics under a discrete probability distribution model"
-(Bioinformatics Advances). The CPELmHap method itself is in `../src`.
+(Bioinformatics Advances). The mHapCPEL software itself is in `../src`.
 
 Run every command from this folder (`scripts/`). Inputs go to `data/raw/` and outputs to
 `results/`; neither is tracked. The folder names follow the items of the response to the
@@ -15,14 +15,14 @@ mHapSuite options).
 | Figure 3, Section 3.3, Supplementary S.5 and Figure S5.1 (CHALM versus MML + MCR in the WGBS atlas) | `code/A2/`, `code/atlas_submitted/get_meth.py` |
 | Figure 4, Supplementary S.4, Supplementary Tables S4 and S5 (lung cancer cell lines of the CCLE) | `code/A5/`, `code/CCLE_submitted/cmd_mHapSuite_CCLE_lung.sh` |
 | mHapSuite options behind the CCLE promoter metrics | `code/A8/` |
-| Tests of the CPELmHap implementation against the equations of the paper | `code/tests/` |
+| Tests of the mHapCPEL implementation against the equations of the paper | `code/tests/` |
 
 ## Layout
 
 ```
 code/
-  CPELMHAP_COMMIT      CPELmHap commit used for every result (905ffea)
-  patches/             CPELmHap_qfdrp_per_pair.patch: the change from 905ffea to e1bafc9 (qFDRP)
+  MHAPCPEL_COMMIT      mHapCPEL commit used for every result (905ffea)
+  patches/             mHapCPEL_qfdrp_per_pair.patch: the change from 905ffea to e1bafc9 (qFDRP)
   sim/                 seeded Monte Carlo simulations (Supplementary S.1 and S.2)
     make_settings.py     writes settings_A1.tsv (scenarios of Supplementary Table S1 x designs)
     settings_A1.tsv      the 60 settings that were run
@@ -60,9 +60,9 @@ code/
     spillover.py         share of promoter CpG calls that lie outside the promoter
   tests/
     cpel_audit_lib.py    reference implementations by enumeration of all 2^N methylation states
-    test_cpel_audit.py   pytest suite for CPELmHap
+    test_cpel_audit.py   pytest suite for mHapCPEL
     mhapsuite_audit.py   mHapSuite stat versus the empirical formulas of Supplementary Table S2
-    fdrp_definitions.py  FDRP and qFDRP: original, Supplementary S.3 and CPELmHap versions
+    fdrp_definitions.py  FDRP and qFDRP: original, Supplementary S.3 and mHapCPEL versions
     make_audit_report.py
   data/
     download_ccle_lung.sh  lung cancer cell line mHap files from Zenodo, MD5 checked
@@ -79,16 +79,16 @@ env/
 ```bash
 conda env create -f env/environment.yml      # creates the environment "cpel"
 conda activate cpel
-git clone https://github.com/hhllee9/CPELmHap.git code/CPELmHap
-git -C code/CPELmHap checkout 905ffea4a0e6743ab24b0ac396270b552c9f5bdc
-git clone https://github.com/hhllee9/CPELmHap.git code/CPELmHap_qfdrp
-git -C code/CPELmHap_qfdrp checkout e1bafc9f9a7599358f73d30d6b67ebf014856fc7
+git clone https://github.com/hhllee9/mHapCPEL.git code/mHapCPEL
+git -C code/mHapCPEL checkout 905ffea4a0e6743ab24b0ac396270b552c9f5bdc
+git clone https://github.com/hhllee9/mHapCPEL.git code/mHapCPEL_qfdrp
+git -C code/mHapCPEL_qfdrp checkout e1bafc9f9a7599358f73d30d6b67ebf014856fc7
 ```
 
-All analyses use CPELmHap at commit 905ffea. Commit e1bafc9 changes only the empirical qFDRP,
+All analyses use mHapCPEL at commit 905ffea. Commit e1bafc9 changes only the empirical qFDRP,
 which now gives every read pair equal weight as in Scherer et al. (2020); `recompute_qfdrp.py`
-uses it. Without network access, applying `code/patches/CPELmHap_qfdrp_per_pair.patch` to a copy
-of `code/CPELmHap` gives the same files.
+uses it. Without network access, applying `code/patches/mHapCPEL_qfdrp_per_pair.patch` to a copy
+of `code/mHapCPEL` gives the same files.
 
 Other software: R 4.6.1 with ggplot2 4.0.3, patchwork 1.3.2, ggbeeswarm 0.7.3 and GenomicRanges
 1.64.0 (Bioconductor); mHapSuite 2.1 (Java 8); htslib (bgzip, tabix); bedtools 2.x.
@@ -119,7 +119,7 @@ python code/sim/make_settings.py > code/sim/settings_A1.tsv   # the 60 settings 
 bash code/sim/run_all.sh <workers>              # 1,000 replicates per setting
 bash code/sim/bench_A1.sh
 python code/sim/check_bench.py                  # replicates 0 to 7 equal the benchmark
-python code/sim/recompute_qfdrp.py --workers 8  # per-pair qFDRP (needs code/CPELmHap_qfdrp)
+python code/sim/recompute_qfdrp.py --workers 8  # per-pair qFDRP (needs code/mHapCPEL_qfdrp)
 python code/sim/summarize_A1.py
 python code/sim/figure2_A1.py                   # Figure 2
 python code/sim/supp_figures_A1.py              # Supplementary Figures S1.1 to S1.3 and S2.1
@@ -176,14 +176,14 @@ python code/A8/spillover.py <SRX.mhap.gz> <hg19_CpG.gz> data/ref/GREATv4.genes.p
 
 ```bash
 python -m pytest -q code/tests
-CPELMHAP_SRC=$PWD/code/CPELmHap_qfdrp/src python -m pytest -q code/tests   # same suite on e1bafc9
+MHAPCPEL_SRC=$PWD/code/mHapCPEL_qfdrp/src python -m pytest -q code/tests   # same suite on e1bafc9
 python code/tests/make_audit_report.py results/A7_audit
 python code/tests/fdrp_definitions.py results/A7_audit/fdrp
 python code/tests/mhapsuite_audit.py results/A7_audit/mhapsuite \
     --jar <mHapSuite jar> --htslib <dir with bgzip, tabix>
 ```
 
-The reference functions enumerate all 2^N methylation states and share no code with CPELmHap.
+The reference functions enumerate all 2^N methylation states and share no code with mHapCPEL.
 The tests check the closed-form metrics, the likelihood of partially observed reads, the read
 sampler, the sign symmetry of the model, the empirical metrics of Supplementary Table S2 and
 the granularity of the permutation P values.

@@ -1,6 +1,6 @@
-# Inputs, outputs and the two CPELmHap checkouts are not tracked
-code/CPELmHap/
-code/CPELmHap_qfdrp/
+# Inputs, outputs and the two mHapCPEL checkouts are not tracked
+code/mHapCPEL/
+code/mHapCPEL_qfdrp/
 data/raw/
 data/interim/
 results/

@@ -1,4 +1,4 @@
-"""A7, part 3: FDRP and qFDRP under the original, the Supplementary S.3 and the CPELmHap definitions.
+"""A7, part 3: FDRP and qFDRP under the original, the Supplementary S.3 and the mHapCPEL definitions.
 
 FDRP and qFDRP were introduced by Scherer et al. (2020, Nucleic Acids Res 48:e46) as
 per-CpG scores. The reference implementation (WSH R package, R/calculate_scores.R)
@@ -14,7 +14,7 @@ No region-level aggregate is defined; here the region value is the mean over CpG
 
 The CPEL manuscript uses region-level versions:
   * S.3 as written: all T reads of the region, pair terms as above, denominator C(T, 2);
-  * CPELmHap (ObservedMetrics.py): denominator = pairs sharing at least one CpG;
+  * mHapCPEL (ObservedMetrics.py): denominator = pairs sharing at least one CpG;
     qFDRP pools all shared-CpG comparisons (Dsum / Hsum), hence qFDRP = 1 - RC exactly;
     qFDRP_pair (diagnostic) is the per-pair average over the same pairs.
 
@@ -36,7 +36,7 @@ from math import comb
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import cpel_audit_lib as A  # noqa: E402  (also puts CPELmHap/src on sys.path)
+import cpel_audit_lib as A  # noqa: E402  (also puts mHapCPEL/src on sys.path)
 import ObservedMetrics as O  # noqa: E402
 from Simulations_missing import nested_end_masking  # noqa: E402
 
@@ -96,7 +96,7 @@ def definitions(x):
         qf_c.append(np.sum(np.divide(dc, hc, out=np.zeros(len(hc)), where=ok)) / len(hc))
     out["WSH_FDRP"] = float(np.mean(fd_c)) if fd_c else np.nan
     out["WSH_qFDRP"] = float(np.mean(qf_c)) if qf_c else np.nan
-    # check against CPELmHap itself
+    # check against mHapCPEL itself
     ref, diag = O.compute_region_metrics(x, include_diagnostics=True)
     out["chk"] = max(abs(out["code_FDRP"] - ref["FDRP"]), abs(out["code_qFDRP"] - ref["qFDRP"]),
                      abs(out["code_qFDRP_pair"] - diag["qFDRP_pair"]), abs(out["code_qFDRP"] - (1 - ref["RC"])))
@@ -154,7 +154,7 @@ def main():
         w.writeheader()
         w.writerows(table)
     meta = dict(seed=SEED, reps=REPS, reads=T, missing=MISSING, settings=[s[0] for s in SETTINGS],
-                max_abs_diff_vs_CPELmHap=max_chk)
+                max_abs_diff_vs_mHapCPEL=max_chk)
     with open(os.path.join(outdir, "fdrp_definitions.json"), "w") as fh:
         json.dump(meta, fh, indent=2)
     print(json.dumps(meta))

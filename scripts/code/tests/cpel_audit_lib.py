@@ -1,8 +1,8 @@
-"""Reference implementations used to audit the CPELmHap code (analysis A7).
+"""Reference implementations used to audit the mHapCPEL code (analysis A7).
 
 Everything here is computed by brute-force enumeration of all 2^N methylation
-states, so it does not share any code path with CPELmHap. States are coded
--1 (unmethylated) / +1 (methylated), as in CPELmHap.
+states, so it does not share any code path with mHapCPEL. States are coded
+-1 (unmethylated) / +1 (methylated), as in mHapCPEL.
 """
 from __future__ import annotations
 
@@ -14,8 +14,8 @@ from math import comb
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# CPELMHAP_SRC selects another CPELmHap checkout (for example a patched branch)
-CPEL_SRC = os.environ.get("CPELMHAP_SRC") or os.path.normpath(os.path.join(HERE, "..", "CPELmHap", "src"))
+# MHAPCPEL_SRC selects another mHapCPEL checkout (for example a patched branch)
+CPEL_SRC = os.environ.get("MHAPCPEL_SRC") or os.path.normpath(os.path.join(HERE, "..", "mHapCPEL", "src"))
 if CPEL_SRC not in sys.path:
     sys.path.insert(0, CPEL_SRC)
 
@@ -66,7 +66,7 @@ def exact_metrics(n, alpha, beta):
 
 
 def code_metrics(n, alpha, beta):
-    """The same metrics computed with the CPELmHap closed-form functions."""
+    """The same metrics computed with the mHapCPEL closed-form functions."""
     import Inference as I
     n = np.asarray(n, int)
     theta = np.r_[np.asarray(alpha, float), float(beta)]
@@ -106,7 +106,7 @@ def exact_marginal(x_obs, n, alpha, beta):
 
 
 def code_marginal(x_obs, n, alpha, beta):
-    """exp(-minus-log-likelihood) for one read, from CPELmHap create_Llkhd."""
+    """exp(-minus-log-likelihood) for one read, from mHapCPEL create_Llkhd."""
     import Inference as I
     L = I.create_Llkhd(np.asarray(n, int), np.asarray(x_obs, float).reshape(1, -1))
     return float(np.exp(-L(np.r_[np.asarray(alpha, float), float(beta)])))

@@ -26,7 +26,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "code" / "CPELmHap" / "src"))
+sys.path.insert(0, str(ROOT / "code" / "mHapCPEL" / "src"))
 import Inference as I  # noqa: E402
 
 FIVE = ["MML", "NME", "PDR", "CHALM", "MCR"]

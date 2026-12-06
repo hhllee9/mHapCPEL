@@ -1,4 +1,4 @@
-"""Unit tests auditing CPELmHap against the corrected equations of the manuscript (A7).
+"""Unit tests auditing mHapCPEL against the corrected equations of the manuscript (A7).
 
 Run from scripts/:  python -m pytest -q code/tests
 """

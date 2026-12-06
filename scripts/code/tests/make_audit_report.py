@@ -14,7 +14,7 @@ import numpy as np
 import scipy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import cpel_audit_lib as A  # noqa: E402  (sets the CPELmHap path)
+import cpel_audit_lib as A  # noqa: E402  (sets the mHapCPEL path)
 import Inference as I  # noqa: E402
 import ObservedMetrics as O  # noqa: E402
 import Simulations as S  # noqa: E402
@@ -99,8 +99,8 @@ def empirical_checks():
 
 def main(outdir):
     os.makedirs(outdir, exist_ok=True)
-    commit = open(os.path.join(os.path.dirname(A.CPEL_SRC), "..", "CPELMHAP_COMMIT")).read().strip()
-    report = dict(cpelmhap_commit=commit, python=platform.python_version(),
+    commit = open(os.path.join(os.path.dirname(A.CPEL_SRC), "..", "MHAPCPEL_COMMIT")).read().strip()
+    report = dict(mhapcpel_commit=commit, python=platform.python_version(),
                   numpy=np.__version__, scipy=scipy.__version__,
                   closed_forms=closed_form_errors(), marginal_likelihood=marginal_errors(),
                   sampler=sampler(), empirical=empirical_checks(), mle=mle_recovery())
@@ -108,9 +108,9 @@ def main(outdir):
         json.dump(report, fh, indent=2)
     cf, ml, em = report["closed_forms"], report["marginal_likelihood"], report["empirical"]
     lines = [
-        "# A7. Implementation audit of CPELmHap",
+        "# A7. Implementation audit of mHapCPEL",
         "",
-        f"CPELmHap commit: `{commit}`; Python {report['python']}, NumPy {report['numpy']}, SciPy {report['scipy']}.",
+        f"mHapCPEL commit: `{commit}`; Python {report['python']}, NumPy {report['numpy']}, SciPy {report['scipy']}.",
         "",
         "## 1. Closed-form metrics (Eqs. 19-22) versus exhaustive enumeration",
         f"{cf['settings']} random settings (1-3 subregions, up to {cf['max_cpgs']} CpGs, alpha and beta in [-3, 3]).",

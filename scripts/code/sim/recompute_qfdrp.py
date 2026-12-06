@@ -1,8 +1,8 @@
 """Recompute the empirical qFDRP of finished A1 runs with equal weight per read pair.
 
-The A1 runs used CPELmHap commit 905ffea, whose qFDRP pools all shared-CpG comparisons
+The A1 runs used mHapCPEL commit 905ffea, whose qFDRP pools all shared-CpG comparisons
 (qFDRP = 1 - RC). The revised definition (Scherer et al. 2020 weighting) is in
-code/patches/CPELmHap_qfdrp_per_pair.patch, applied in code/CPELmHap_qfdrp. Because every
+code/patches/mHapCPEL_qfdrp_per_pair.patch, applied in code/mHapCPEL_qfdrp. Because every
 run stores the simulated reads and every test draws its permutations from a fixed seed
 (seed, replicate, 4, missingness level), the patched qFDRP and its permutation test are
 recomputed here exactly as a rerun with the patched code would produce them. As a check,
@@ -13,7 +13,7 @@ Output per run directory: qfdrp_pair.npz (obs_values: reps x levels x 2 x m,
 obs_stat and obs_p: reps x levels) and qfdrp_pair.json (checks).
 
 Usage (from scripts/):
-  python code/sim/recompute_qfdrp.py [runs_dir] [--workers 8] [--patched-src code/CPELmHap_qfdrp/src]
+  python code/sim/recompute_qfdrp.py [runs_dir] [--workers 8] [--patched-src code/mHapCPEL_qfdrp/src]
 """
 import argparse
 import hashlib
@@ -125,7 +125,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("runs_dir", nargs="?", default=str(ROOT / "results" / "A1_simulations" / "runs"))
     ap.add_argument("--workers", type=int, default=8)
-    ap.add_argument("--patched-src", default=str(ROOT / "code" / "CPELmHap_qfdrp" / "src"))
+    ap.add_argument("--patched-src", default=str(ROOT / "code" / "mHapCPEL_qfdrp" / "src"))
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
     sys.path.insert(0, a.patched_src)     # patched ObservedMetrics; other modules are unchanged
