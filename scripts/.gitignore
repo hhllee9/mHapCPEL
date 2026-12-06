@@ -1,7 +1,13 @@
-# Inputs, outputs and the two mHapCPEL checkouts are not tracked
+# Inputs, outputs and the two mHapCPEL checkouts are not tracked,
+# except the small inputs of the CCLE analysis in data/raw/ccle_expression/
 code/mHapCPEL/
 code/mHapCPEL_qfdrp/
-data/raw/
+data/raw/*
+!data/raw/ccle_expression/
+data/raw/ccle_expression/*
+!data/raw/ccle_expression/Exp_raw.RData
+!data/raw/ccle_expression/promoters.RDA
+!data/raw/ccle_expression/sample.txt
 data/interim/
 results/
 logs/

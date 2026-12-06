@@ -5,9 +5,9 @@ methylation haplotype metrics under a discrete probability distribution model"
 (Bioinformatics Advances). The mHapCPEL software itself is in `../src`.
 
 Run every command from this folder (`scripts/`). Inputs go to `data/raw/` and outputs to
-`results/`; neither is tracked. The folder names follow the items of the response to the
-reviewers (A1 simulations, A2 WGBS atlas, A5 CCLE cell lines, A7 implementation tests, A8
-mHapSuite options).
+`results/`; of these, only the small inputs of the CCLE analysis in `data/raw/ccle_expression/`
+are tracked. The folder names follow the items of the response to the reviewers (A1
+simulations, A2 WGBS atlas, A5 CCLE cell lines, A7 implementation tests, A8 mHapSuite options).
 
 | Paper | Scripts |
 |---|---|
@@ -98,14 +98,29 @@ Other software: R 4.6.1 with ggplot2 4.0.3, patchwork 1.3.2, ggbeeswarm 0.7.3 an
 - **Lung cancer cell line mHap files** (CCLE RRBS; Zenodo, doi:10.5281/zenodo.20719439):
   `bash code/data/download_ccle_lung.sh` downloads `SCLC_mhap.tar.gz`, `NSCLC_mhap.tar.gz` and
   `sample.txt` (1.96 GB in all) into `data/raw/ccle_lung_zenodo20719439/` and checks their MD5.
-- **Inputs of the CCLE analysis** (Figure 4), in `data/raw/ccle_expression/`:
-  `methylation_CCLE_LUNG/<SRX>.txt`, the mHapSuite stat output of the 171 cell lines, made from
-  the mHap files above by `code/CCLE_submitted/cmd_mHapSuite_CCLE_lung.sh` with the hg19 CpG file
-  of mHapSuite and `data/ref/GREATv4.genes.promoter_UD1000.hg19.bed`; `sample.txt` (the Zenodo
-  file); `Exp_raw.RData` (data frame `Exp`, genes x cell lines, CCLE 2019 RNA-seq expression from
-  the DepMap portal, with the differential expression results in five more columns) and
-  `promoters.RDA` (promoter calls of the submitted analysis). The two R data files come from the
-  submitted analysis and are not in this repository.
+- **Inputs of the CCLE analysis** (Figure 4), in `data/raw/ccle_expression/`. Included in this
+  repository:
+  - `Exp_raw.RData`: data frame `Exp`, 25,363 genes x 171 cell lines (columns named by SRX
+    accession), expression from the CCLE 2019 RNA-seq data (DepMap portal), followed by five columns
+    with the differential expression results of the submitted analysis (`delta`, `p_value`,
+    `logFC`, `q_value`, `DEG`);
+  - `promoters.RDA`: GRanges `promoters`, the 18,549 GREATv4 promoters (hg19) with their gene and
+    the calls of the submitted analysis (`MM`, `MCR`, `CHALM`: Hyper, Hypo or NC; `DEG`: Up, Dn or
+    NC), which `code/A5/reproduce_submitted.R` checks;
+  - `sample.txt`: SRX accession and type of each cell line (the Zenodo file).
+
+  Not included (231 MB): `methylation_CCLE_LUNG/<SRX>.txt`, the mHapSuite stat output of the 171
+  cell lines. To make it from the mHap files above, run
+  `code/CCLE_submitted/cmd_mHapSuite_CCLE_lung.sh` inside `data/raw/ccle_expression/` with a
+  folder `meta/` holding the hg19 CpG file of mHapSuite (`hg19_CpG.gz` and its index) and
+  `data/ref/GREATv4.genes.promoter_UD1000.hg19.bed`:
+
+  ```bash
+  cd data/raw/ccle_expression
+  MHAPSUITE_JAR=<mHapSuite jar> MHAP_DIR=<directory of the extracted <SRX>.mhap.gz files> \
+      bash ../../../code/CCLE_submitted/cmd_mHapSuite_CCLE_lung.sh
+  ```
+
 - **Inputs of the WGBS atlas analysis** (Figure 3): the WGBS data of the human cell-type
   methylation atlas (Loyfer et al., 2023; GEO GSE186458) in mHap format, merged into 82 groups
   of samples by cell type and source tissue; and, in `data/raw/atlas_promoter_summary/`, the
