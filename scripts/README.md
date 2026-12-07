@@ -8,7 +8,7 @@ Run every command from this folder (`scripts/`). Inputs go to `data/raw/` and ou
 `results/`; of these, only the small inputs of the CCLE analysis in `data/raw/ccle_expression/`
 are tracked. The folder names follow the items of the response to the reviewers (A1
 simulations, A2 WGBS atlas, A3 read placement, A4 read-pair and concordance metrics, A5 CCLE cell
-lines, A7 implementation tests, A8 mHapSuite options); `fix` holds the update of the stored CPEL
+lines, A6 expression association simulation, A7 implementation tests, A8 mHapSuite options); `fix` holds the update of the stored CPEL
 fits with the corrected estimator of mHapCPEL commit 6d8e3eb (see Setup).
 
 | Paper | Scripts |
@@ -19,6 +19,7 @@ fits with the corrected estimator of mHapCPEL commit 6d8e3eb (see Setup).
 | mHapSuite options behind the CCLE promoter metrics | `code/A8/` |
 | Supplementary S.3 (eleven empirical metrics on the simulated reads, mixture scenario M, CPEL fits under a mixture), Supplementary Figures S3.1 and S3.2, the empirical sheets of Supplementary Table S3 | `code/A4/` |
 | Supplementary S.6 (read placement: WGBS-like and RRBS-like reads), Supplementary Figures S6.1 and S6.2, Supplementary Table S6 | `code/A3/` |
+| Supplementary S.7 (expression associations missed by MML, simulated from the CCLE cell lines), Supplementary Figure S7.1, Supplementary Table S7 | `code/A6/` |
 | Update of the stored CPEL fits with the corrected estimator (mHapCPEL 6d8e3eb) | `code/fix/` |
 | Tests of the mHapCPEL implementation against the equations of the paper | `code/tests/` |
 
@@ -89,6 +90,17 @@ code/
     build_table_s6.py    Supplementary Table S6
     check_optimum.py     fitted parameters against multistart Powell searches (S.6, "Estimates")
     check_polish.py, check_residual.py, repro_fail.py  diagnostics of the estimator fix
+  A6/                  expression associations missed by MML (Supplementary S.7)
+    extract_windows.py   CCLE promoters, one window of 10 CpG sites each (chosen from read coverage
+                         only) and the reads of every cell line clipped to it
+    a6lib.py             enumeration of the 2^N states: population values, likelihood, empirical metrics
+    fit_windows.py       CPEL fit per window and cell line on the real reads (mHapCPEL 6d8e3eb);
+                         --check compares the likelihood and metrics with mHapCPEL
+    simulate.py          scenarios, simulated reads with the real coverage, expression models M1 to M3,
+                         tests per gene, Benjamini-Hochberg
+    summarize_a6.py      power, FDR and calibration; variation of the drivers; simulated versus real metrics
+    figure_s7.py         Supplementary Figure S7.1
+    build_table_s7.py    Supplementary Table S7 (spreadsheet; needs openpyxl)
   fix/                 corrected CPEL estimator (mHapCPEL 6d8e3eb) applied to the stored fits
     polish_runs.py       A1 and A4 runs: refits, model-based metrics and tests
     polish_a3.py         A3 runs: refits and model-based metrics
@@ -165,6 +177,15 @@ Other software: R 4.6.1 with ggplot2 4.0.3, patchwork 1.3.2, ggbeeswarm 0.7.3 an
   cd data/raw/ccle_expression
   MHAPSUITE_JAR=<mHapSuite jar> MHAP_DIR=<directory of the extracted <SRX>.mhap.gz files> \
       bash ../../../code/CCLE_submitted/cmd_mHapSuite_CCLE_lung.sh
+  ```
+
+- **Extracted mHap files** (Supplementary S.7): `code/A6/extract_windows.py` reads the mHap files
+  of the 171 lines from `data/interim/ccle_mhap/` (`<SRX>.mhap.gz` with the `.tbi` index, as in the
+  two Zenodo archives) and needs `tabix` on the PATH and the hg19 CpG file of mHapSuite (`--cpg`):
+
+  ```bash
+  mkdir -p data/interim/ccle_mhap && cd data/interim/ccle_mhap
+  for t in SCLC NSCLC; do tar -xzf ../../raw/ccle_lung_zenodo20719439/${t}_mhap.tar.gz; done
   ```
 
 - **Inputs of the WGBS atlas analysis** (Figure 3): the WGBS data of the human cell-type
@@ -251,6 +272,26 @@ python code/A3/check_optimum.py $F/runs $F/tables --per-run 600 --workers 32
 python code/A3/build_table_s6.py $F/tables Supplementary_Table_S6.xlsx
 python code/fix/a3_numbers.py $F/tables
 ```
+
+## Expression associations missed by MML (Supplementary S.7)
+
+```bash
+R=results/A6_expression
+python code/A6/extract_windows.py --n-promoters 3000 --N 10 --seed 2026120706 --cpg <hg19_CpG.gz> \
+    --out $R/windows_N10.pkl                  # needs methylation_CCLE_LUNG (see Data)
+python code/A6/fit_windows.py --check $R/windows_N10.pkl
+python code/A6/fit_windows.py $R/windows_N10.pkl $R/fits_N10.npz --workers 32 --seed 2026120706
+python code/A6/simulate.py $R/windows_N10.pkl $R/fits_N10.npz $R/sim --reps 20 --workers 16 --seed 2026120706
+python code/A6/summarize_a6.py $R/fits_N10.npz $R/sim
+python code/A6/figure_s7.py $R/tables/A6_power.csv $R/figures --R2 0.1
+python code/A6/build_table_s7.py $R $R/tables/Supplementary_Table_S7.xlsx
+```
+
+`fit_windows.py` uses the corrected estimator of `code/mHapCPEL_fix` (commit 6d8e3eb; another
+checkout can be given with `MHAPCPEL_SRC=<its src folder>`). The fit computes the likelihood by
+enumerating the 1,024 methylation patterns of a window; `--check` compares it, and the empirical
+and population values of the metrics, with mHapCPEL on 200 random window and line pairs. In the paper, 2,041
+of the 3,000 promoters drawn had a qualifying window (313,935 fits).
 
 ## WGBS atlas (Figure 3, Supplementary S.5)
 

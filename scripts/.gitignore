@@ -2,6 +2,7 @@
 # except the small inputs of the CCLE analysis in data/raw/ccle_expression/
 code/mHapCPEL/
 code/mHapCPEL_qfdrp/
+code/mHapCPEL_fix/
 data/raw/*
 !data/raw/ccle_expression/
 data/raw/ccle_expression/*
