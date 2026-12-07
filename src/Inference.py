@@ -487,6 +487,38 @@ def hybrid_simulated_annealing(
         success=True
     )
     return result.x
+
+
+def polish_estimate(func, x, bounds, f_tol=1e-6):
+    """Final local search for est_theta_sa.
+
+    hybrid_simulated_annealing stops as soon as one accepted move improves the best value by less
+    than f_tol, which can happen within its first iterations (for example on a flat edge of the
+    parameter box) and before any of its local searches, so that its result can be far from the
+    maximum of the likelihood. The result x is therefore refined by bounded Powell searches started
+    at x and at the centre of the box, followed by an L-BFGS-B search from the better point (Powell
+    alone can stall on a ridge that runs to a bound). A new point replaces the current one only if it
+    lowers func by more than f_tol, so an estimate that has already converged is returned unchanged.
+    The searches are deterministic and draw no random numbers, so the annealing run and the random
+    number streams of the caller are unchanged.
+    """
+    best_x = np.clip(np.asarray(x, dtype=float), [a for (a, _) in bounds], [b for (_, b) in bounds])
+    best_f = func(best_x)
+
+    def better(res):
+        return np.isfinite(res.fun) and (not np.isfinite(best_f) or res.fun < best_f - f_tol)
+
+    centre = np.array([(a + b) / 2.0 for (a, b) in bounds], dtype=float)
+    for start in (best_x.copy(), centre):
+        res = minimize(func, start, bounds=bounds, method="Powell")
+        if better(res):
+            best_x, best_f = np.asarray(res.x, dtype=float).copy(), float(res.fun)
+    res = minimize(func, best_x.copy(), bounds=bounds, method="L-BFGS-B")
+    if better(res):
+        best_x, best_f = np.asarray(res.x, dtype=float).copy(), float(res.fun)
+    return best_x
+
+
 def est_theta_sa(n:np.ndarray, xobs: np.ndarray) -> np.ndarray:
     if n.sum() == 1:
         return est_alpha(xobs)
@@ -500,7 +532,7 @@ def est_theta_sa(n:np.ndarray, xobs: np.ndarray) -> np.ndarray:
     initial_temp=10, cooling_rate=0.98,
     local_search_interval=50, f_tol=1e-6
 )
-    return result
+    return polish_estimate(L, result, bounds)
     
 
 def comp_mml(n:np.ndarray, grad_logZ) -> float:

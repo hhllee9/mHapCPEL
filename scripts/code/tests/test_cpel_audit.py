@@ -142,3 +142,32 @@ def test_paired_permutation_minimum_pvalue():
     t2 = np.array([[-1.0, 0.3] for _ in range(6)])
     res = H.mat_tests(np.array([4]), t1, t2, test_types=["mml"])
     assert res["mml"][1] == pytest.approx(2 / 64)
+
+
+def test_est_theta_sa_does_not_stop_at_the_box_corner():
+    """Regression test for the early stop of hybrid_simulated_annealing (found in analysis A3).
+
+    With this seed the annealing accepted three points and stopped at (-5, 5) (MML 0) for 20 fully
+    methylated reads of 10 CpG sites, because one accepted move improved the objective by less than
+    f_tol; the final local search of est_theta_sa (polish_estimate) moves the estimate to MML 1.
+    """
+    import random
+    n = np.array([10])
+    x = np.ones((20, 10))
+    np.random.seed(2849134129)
+    random.seed(2849134129)
+    th = np.asarray(I.est_theta_sa(n, x), float)
+    assert I.comp_mml(n, I.get_grad_logZ(n, th)) > 0.99
+
+
+def test_polish_estimate_never_worse_and_keeps_converged_estimates():
+    rng = np.random.default_rng(3)
+    n = np.array([6])
+    x = rng.choice([-1.0, 0.0, 1.0], size=(40, 6), p=[0.4, 0.2, 0.4])
+    x[:, 0] = rng.choice([-1.0, 1.0], size=40)          # every read observes at least one CpG site
+    L = I.create_Llkhd(n, x)
+    bounds = [(-I.ETA_MAX_ABS, I.ETA_MAX_ABS)] * 2
+    for start in (np.zeros(2), np.array([-5.0, 5.0]), np.array([4.0, -3.0])):
+        th = I.polish_estimate(L, start, bounds)
+        assert L(th) <= L(start)
+        assert np.array_equal(I.polish_estimate(L, th, bounds), th)
