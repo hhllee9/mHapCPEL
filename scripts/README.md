@@ -7,7 +7,9 @@ methylation haplotype metrics under a discrete probability distribution model"
 Run every command from this folder (`scripts/`). Inputs go to `data/raw/` and outputs to
 `results/`; of these, only the small inputs of the CCLE analysis in `data/raw/ccle_expression/`
 are tracked. The folder names follow the items of the response to the reviewers (A1
-simulations, A2 WGBS atlas, A5 CCLE cell lines, A7 implementation tests, A8 mHapSuite options).
+simulations, A2 WGBS atlas, A3 read placement, A4 read-pair and concordance metrics, A5 CCLE cell
+lines, A7 implementation tests, A8 mHapSuite options); `fix` holds the update of the stored CPEL
+fits with the corrected estimator of mHapCPEL commit 6d8e3eb (see Setup).
 
 | Paper | Scripts |
 |---|---|
@@ -15,13 +17,17 @@ simulations, A2 WGBS atlas, A5 CCLE cell lines, A7 implementation tests, A8 mHap
 | Figure 3, Section 3.3, Supplementary S.5 and Figure S5.1 (CHALM versus MML + MCR in the WGBS atlas) | `code/A2/`, `code/atlas_submitted/get_meth.py` |
 | Figure 4, Supplementary S.4, Supplementary Tables S4 and S5 (lung cancer cell lines of the CCLE) | `code/A5/`, `code/CCLE_submitted/cmd_mHapSuite_CCLE_lung.sh` |
 | mHapSuite options behind the CCLE promoter metrics | `code/A8/` |
+| Supplementary S.3 (eleven empirical metrics on the simulated reads, mixture scenario M, CPEL fits under a mixture), Supplementary Figures S3.1 and S3.2, the empirical sheets of Supplementary Table S3 | `code/A4/` |
+| Supplementary S.6 (read placement: WGBS-like and RRBS-like reads), Supplementary Figures S6.1 and S6.2, Supplementary Table S6 | `code/A3/` |
+| Update of the stored CPEL fits with the corrected estimator (mHapCPEL 6d8e3eb) | `code/fix/` |
 | Tests of the mHapCPEL implementation against the equations of the paper | `code/tests/` |
 
 ## Layout
 
 ```
 code/
-  MHAPCPEL_COMMIT      mHapCPEL commit used for every result (905ffea)
+  MHAPCPEL_COMMIT      mHapCPEL commit the simulations were run with (905ffea; CPEL fits updated
+                       with 6d8e3eb, see Setup)
   patches/             mHapCPEL_qfdrp_per_pair.patch: the change from 905ffea to e1bafc9 (qFDRP)
   sim/                 seeded Monte Carlo simulations (Supplementary S.1 and S.2)
     make_settings.py     writes settings_A1.tsv (scenarios of Supplementary Table S1 x designs)
@@ -58,6 +64,38 @@ code/
     compare_stat.py      compares a rerun with the submitted output, column by column
     overlap_check.py     how stat counts reads that extend beyond a region (with and without -cutReads)
     spillover.py         share of promoter CpG calls that lie outside the promoter
+  A4/                  empirical metrics and mixtures (Supplementary S.3)
+    run_sim_mixture.py   scenario M: group 1 a 50:50 mixture of (2, 1) and (-2, 1), group 2 (0, 0)
+    population_values.py population values of the eleven metrics by enumeration of the 2^N states
+    population_values_all.py  the same for every scenario of S.1 to S.3 (Supplementary Table S3)
+    summarize_A4.py      rejection rates (scenarios A to D from the S.2 runs of code/sim, and M),
+                         CPEL estimates under the mixture, Supplementary Figure S3.1
+    build_table_S3.py    adds the empirical sheets to Supplementary Table S3
+    misspecification.py  large-sample CPEL fit (KL projection) of 1,140 two-population mixtures
+    nrc_bias.py          finite-sample bias of the empirical NRC
+    perm_shape_check.py  permutation test with equal means and different shapes (qFDRP in M)
+    figure_S3_2.py       Supplementary Figure S3.2
+    atlas/               the eleven metrics at the Figure 3 promoters of the WGBS atlas
+      atlas_metric_table.py  one merged atlas mHap file (reads code/A2/atlas_read_terms.py)
+      atlas_corr_summary.py  Spearman correlations among the metrics, median over the 82 groups
+      run_atlas_all.sh       all groups in parallel, then the summary and Figure S3.2
+  A3/                  read placement (Supplementary S.6)
+    make_windows.py      windows of 6 or 10 CpG sites in the Figure 3 promoters with their MspI fragments
+    run_a3.py            one window size and read layout over the parameter and depth grid
+    run_all.sh           every window size and layout
+    summarize_a3.py      bias and RMSE of the empirical and CPEL-based estimates, read statistics
+    strata_a3.py         bias by read completeness
+    figure_s6.py         Supplementary Figures S6.1 and S6.2
+    build_table_s6.py    Supplementary Table S6
+    check_optimum.py     fitted parameters against multistart Powell searches (S.6, "Estimates")
+    check_polish.py, check_residual.py, repro_fail.py  diagnostics of the estimator fix
+  fix/                 corrected CPEL estimator (mHapCPEL 6d8e3eb) applied to the stored fits
+    polish_runs.py       A1 and A4 runs: refits, model-based metrics and tests
+    polish_a3.py         A3 runs: refits and model-based metrics
+    polish_summary.py    how many fits and test decisions changed, by block and missingness
+    compare_tables.py    old versus updated summary tables, cell by cell
+    a1_numbers.py, a3_numbers.py  every number quoted in the paper from A1/A4 and A3, from a tables folder
+    m_compare.py         scenario M: rejection rates and CPEL fits, old versus updated runs
   tests/
     cpel_audit_lib.py    reference implementations by enumeration of all 2^N methylation states
     test_cpel_audit.py   pytest suite for mHapCPEL
@@ -83,11 +121,19 @@ git clone https://github.com/hhllee9/mHapCPEL.git code/mHapCPEL
 git -C code/mHapCPEL checkout 905ffea4a0e6743ab24b0ac396270b552c9f5bdc
 git clone https://github.com/hhllee9/mHapCPEL.git code/mHapCPEL_qfdrp
 git -C code/mHapCPEL_qfdrp checkout e1bafc9f9a7599358f73d30d6b67ebf014856fc7
+git clone https://github.com/hhllee9/mHapCPEL.git code/mHapCPEL_fix
+git -C code/mHapCPEL_fix checkout 6d8e3eb
 ```
 
-All analyses use mHapCPEL at commit 905ffea. Commit e1bafc9 changes only the empirical qFDRP,
-which now gives every read pair equal weight as in Scherer et al. (2020); `recompute_qfdrp.py`
-uses it. Without network access, applying `code/patches/mHapCPEL_qfdrp_per_pair.patch` to a copy
+The simulations were run with mHapCPEL at commit 905ffea (A1, A3) and e1bafc9 (A4). Commit
+e1bafc9 changes only the empirical qFDRP, which now gives every read pair equal weight as in
+Scherer et al. (2020); `recompute_qfdrp.py` and `code/A4` use it. Commit 6d8e3eb corrects the CPEL
+estimator: `est_theta_sa` could stop before reaching the maximum of the likelihood, and now ends
+with a local search (`Inference.polish_estimate`). The scripts in `code/fix` apply this search to
+every stored fit and recompute the model-based metrics and tests; because the search draws no
+random numbers, this gives the same results as rerunning the simulations with 6d8e3eb, which
+the scripts check by rerunning random replicates with their seeds. All model-based results in
+the paper come from the updated runs (`results/*_fix`). Without network access, applying `code/patches/mHapCPEL_qfdrp_per_pair.patch` to a copy
 of `code/mHapCPEL` gives the same files.
 
 Other software: R 4.6.1 with ggplot2 4.0.3, patchwork 1.3.2, ggbeeswarm 0.7.3 and GenomicRanges
@@ -149,6 +195,63 @@ and P values, and checksums of the source files. `recompute_qfdrp.py` replays th
 and permutation seeds: it first reproduces the stored values of all 11 empirical metrics and
 the stored qFDRP P values exactly, then computes the per-pair qFDRP and its test.
 
+## Corrected CPEL estimator (all model-based simulation results)
+
+```bash
+python code/fix/polish_runs.py results/A1_simulations/runs results/A1_simulations_fix/runs --workers 48
+python code/fix/polish_runs.py results/A4_readpair/runs results/A4_readpair_fix/runs --workers 16
+python code/fix/polish_a3.py results/A3_readplacement results/A3_readplacement_fix --workers 32
+python code/fix/polish_summary.py results/A1_simulations_fix/runs results/A4_readpair_fix/runs
+python code/sim/summarize_A1.py results/A1_simulations_fix/runs results/A1_simulations_fix
+python code/sim/figure2_A1.py results/A1_simulations_fix/runs results/A1_simulations_fix/figures
+python code/sim/supp_figures_A1.py results/A1_simulations_fix/runs results/A1_simulations_fix/figures/supp
+python code/sim/make_table_S3.py results/A1_simulations_fix/tables \
+    results/A1_simulations_fix/tables/Supplementary_Table_S3.xlsx code/sim/settings_A1.tsv
+python code/fix/a1_numbers.py results/A1_simulations_fix/tables results/A4_readpair_fix/tables
+```
+
+`polish_runs.py` copies `qfdrp_pair.npz`, so the summaries need no new `recompute_qfdrp.py`
+run. The A3 and A4 summaries of the updated runs are under the next two headings.
+
+## Empirical metrics and mixtures (Supplementary S.3)
+
+```bash
+for M in 5 8; do                                            # scenario M
+  python code/A4/run_sim_mixture.py --mode unmat --m $M --n 4 --group1 "0.5:2,1;0.5:-2,1" --group2 "0,0" \
+      --reads 20 --missing 0,25,50,75 --workers 32
+done
+python code/fix/polish_runs.py results/A4_readpair/runs results/A4_readpair_fix/runs --workers 16
+python code/A4/summarize_A4.py results/A1_simulations_fix/runs results/A4_readpair_fix
+python code/A4/population_values_all.py
+python code/A4/build_table_S3.py results/A1_simulations_fix/tables/Supplementary_Table_S3.xlsx \
+    results/A1_simulations_fix/tables/A1_rejection_long.csv results/A4_readpair_fix/tables/A4_rejection_long.csv \
+    results/A4_readpair/population_values_all.csv Supplementary_Table_S3.xlsx
+python code/A4/misspecification.py
+python code/A4/nrc_bias.py
+python code/A4/perm_shape_check.py
+MHAP_DIR=<merged atlas mHap files> CPG=<hg38_CpG.gz> TABIX=<tabix> \
+    bash code/A4/atlas/run_atlas_all.sh 8               # Supplementary Figure S3.2
+```
+
+Scenarios A to D are the S.2 runs of `code/sim`, whose reads also carry the eleven empirical
+metrics; scenario M is simulated by `run_sim_mixture.py` with the same tests.
+
+## Read placement (Supplementary S.6)
+
+```bash
+python code/A3/make_windows.py data/ref/atlas_promoters_TSS500_hg38.tsv <GRCh38 FASTA with .fai> \
+    results/A3_readplacement/windows.json --N 6 10 --read-length 100 --seed 20261207
+bash code/A3/run_all.sh 64
+python code/fix/polish_a3.py results/A3_readplacement results/A3_readplacement_fix --workers 32
+F=results/A3_readplacement_fix
+python code/A3/summarize_a3.py $F/runs $F/tables
+python code/A3/strata_a3.py $F/runs $F/tables
+python code/A3/figure_s6.py $F/tables/summary_long.csv $F/figures --N 10 --depth 20
+python code/A3/check_optimum.py $F/runs $F/tables --per-run 600 --workers 32
+python code/A3/build_table_s6.py $F/tables Supplementary_Table_S6.xlsx
+python code/fix/a3_numbers.py $F/tables
+```
+
 ## WGBS atlas (Figure 3, Supplementary S.5)
 
 ```bash
@@ -190,8 +293,9 @@ python code/A8/spillover.py <SRX.mhap.gz> <hg19_CpG.gz> data/ref/GREATv4.genes.p
 ## Implementation tests
 
 ```bash
-python -m pytest -q code/tests
-MHAPCPEL_SRC=$PWD/code/mHapCPEL_qfdrp/src python -m pytest -q code/tests   # same suite on e1bafc9
+MHAPCPEL_SRC=$PWD/code/mHapCPEL_fix/src python -m pytest -q code/tests     # 216 tests on 6d8e3eb
+python -m pytest -q code/tests          # 905ffea: the two tests of the corrected estimator fail
+MHAPCPEL_SRC=$PWD/code/mHapCPEL_qfdrp/src python -m pytest -q code/tests   # e1bafc9: likewise
 python code/tests/make_audit_report.py results/A7_audit
 python code/tests/fdrp_definitions.py results/A7_audit/fdrp
 python code/tests/mhapsuite_audit.py results/A7_audit/mhapsuite \
@@ -201,4 +305,5 @@ python code/tests/mhapsuite_audit.py results/A7_audit/mhapsuite \
 The reference functions enumerate all 2^N methylation states and share no code with mHapCPEL.
 The tests check the closed-form metrics, the likelihood of partially observed reads, the read
 sampler, the sign symmetry of the model, the empirical metrics of Supplementary Table S2 and
-the granularity of the permutation P values.
+the granularity of the permutation P values, and that the estimator reaches the maximum of the
+likelihood where the annealing alone stopped early (20 fully methylated reads).

@@ -79,7 +79,7 @@ readme = [
      "S.2, incomplete reads: 4 CpG sites, 20 reads per sample, with 0%, 25%, 50% or 75% of the CpG observations removed from the read ends (every read keeps at least one CpG site).", False),
     ("Designs: unpaired, 5 versus 5 or 8 versus 8 samples; paired, 6 or 10 sample pairs. P-values from permutation tests: all 252 group assignments (5 versus 5) and all 64 sign assignments (6 pairs) were enumerated; "
      "1,000 random group or sign assignments were used for 8 versus 8 and 10 pairs. All tests are two-sided.", False),
-    ("Every replicate drew its random numbers from streams seeded by (20261204, replicate, stage). Code: mHapCPEL (https://github.com/hhllee9/mHapCPEL) commit 905ffea and the A1 scripts of the analysis bundle (code/sim).", False),
+    ("Every replicate drew its random numbers from streams seeded by (20261204, replicate, stage). Code: mHapCPEL (https://github.com/hhllee9/mHapCPEL), scripts/code/sim. The simulations were run with commit 905ffea, and the CPEL fits and model-based tests were then updated with the corrected estimator of commit 6d8e3eb (final local search of est_theta_sa; scripts/code/fix/polish_runs.py), which gives the same results as rerunning the simulations with that commit.", False),
 ]
 for text, bold in readme:
     ws.append([text])
