@@ -10,6 +10,10 @@ data/raw/ccle_expression/*
 !data/raw/ccle_expression/promoters.RDA
 !data/raw/ccle_expression/sample.txt
 data/interim/
+# reference files of Supplementary S.4 (code/data/download_a5_refs.sh)
+data/ref/cpgIslandExt.hg19.txt.gz
+data/ref/msigdb_2024.1/
+data/ref/chipatlas_hg19_target_1kb/
 results/
 logs/
 __pycache__/

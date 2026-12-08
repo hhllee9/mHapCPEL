@@ -15,7 +15,7 @@ fits with the corrected estimator of mHapCPEL commit 6d8e3eb (see Setup).
 |---|---|
 | Supplementary S.1 and S.2 (seeded simulations), Figure 2, Supplementary Figures S1.1 to S1.3 and S2.1, Supplementary Table S3 | `code/sim/` |
 | Figure 3, Section 3.3, Supplementary S.5 and Figure S5.1 (CHALM versus MML + MCR in the WGBS atlas) | `code/A2/`, `code/atlas_submitted/get_meth.py` |
-| Figure 4, Supplementary S.4, Supplementary Tables S4 and S5 (lung cancer cell lines of the CCLE) | `code/A5/`, `code/CCLE_submitted/cmd_mHapSuite_CCLE_lung.sh` |
+| Figure 4, Supplementary S.4, Supplementary Tables S4 and S5, Supplementary Figures S4.1 and S4.2 (lung cancer cell lines of the CCLE) | `code/A5/`, `code/CCLE_submitted/cmd_mHapSuite_CCLE_lung.sh`, `code/data/download_a5_refs.sh` |
 | mHapSuite options behind the CCLE promoter metrics | `code/A8/` |
 | Supplementary S.3 (eleven empirical metrics on the simulated reads, mixture scenario M, CPEL fits under a mixture), Supplementary Figures S3.1 and S3.2, the empirical sheets of Supplementary Table S3 | `code/A4/` |
 | Supplementary S.6 (read placement: WGBS-like and RRBS-like reads), Supplementary Figures S6.1 and S6.2, Supplementary Table S6 | `code/A3/` |
@@ -58,6 +58,12 @@ code/
     figure4.R            Figure 4 (A to D); needs the three scripts above
     mcr_only_robustness.R  Supplementary Table S5: MCR-only promoters under stricter definitions
                          of an unchanged MML
+    promoter_annotation.R  CpG island overlap and CpG content of the promoters
+    per_gene_expression_cor.R  per-gene correlation with expression across the lines, with
+                         permutations of the lines (Supplementary Figure S4.1)
+    mcr_only_enrichment.R  CpG content and gene sets of the MCR-only promoters (Supplementary
+                         Figure S4.2)
+    figure_s4_1.py, figure_s4_2.py  Supplementary Figures S4.1 and S4.2
   CCLE_submitted/
     cmd_mHapSuite_CCLE_lung.sh  mHapSuite stat per cell line, as submitted
   A8/
@@ -123,10 +129,15 @@ code/
     make_audit_report.py
   data/
     download_ccle_lung.sh  lung cancer cell line mHap files from Zenodo, MD5 checked
+    download_a5_refs.sh    CpG islands, gene sets and ChIP-Atlas targets of Supplementary S.4,
+                         MD5 checked
 data/ref/
   GREATv4.genes.promoter_UD1000.hg19.bed  GREATv4 promoters, TSS +/- 1 kb, hg19 (Figure 4)
   GREATv4.genes.hg38.tsv                  GREATv4 gene TSS, hg38
   atlas_promoters_TSS500_hg38.tsv         the 18,774 promoters of Figure 3 (TSS - 500 to TSS + 499, hg38)
+  cpgIslandExt.hg19.txt.gz, msigdb_2024.1/, chipatlas_hg19_target_1kb/
+                                          Supplementary S.4; downloaded by code/data/download_a5_refs.sh,
+                                          not tracked
 env/
   environment.yml      Python environment of the simulations and tests (conda, Python 3.10)
 ```
@@ -156,7 +167,7 @@ the paper come from the updated runs (`results/*_fix`). Without network access, 
 of `code/mHapCPEL` gives the same files.
 
 Other software: R 4.6.1 with ggplot2 4.0.3, patchwork 1.3.2, ggbeeswarm 0.7.3 and GenomicRanges
-1.64.0 (Bioconductor); mHapSuite 2.1 (Java 8); htslib (bgzip, tabix); bedtools 2.x.
+1.64.0 and BSgenome.Hsapiens.UCSC.hg19 1.4.3 (Bioconductor); mHapSuite 2.1 (Java 8); htslib (bgzip, tabix); bedtools 2.x.
 
 ## Data
 
@@ -185,6 +196,18 @@ Other software: R 4.6.1 with ggplot2 4.0.3, patchwork 1.3.2, ggbeeswarm 0.7.3 an
   MHAPSUITE_JAR=<mHapSuite jar> MHAP_DIR=<directory of the extracted <SRX>.mhap.gz files> \
       bash ../../../code/CCLE_submitted/cmd_mHapSuite_CCLE_lung.sh
   ```
+
+- **Reference files of Supplementary S.4**: `bash code/data/download_a5_refs.sh` downloads into
+  `data/ref/` the CpG islands of the UCSC table cpgIslandExt (hg19), four collections of MSigDB
+  2024.1 (Hallmark, C2 CGP, C3 TFT GTRD and C8; Liberzon et al., 2015) and the ChIP-Atlas target
+  genes of ASCL1, NEUROD1 and POU2F3 (hg19, peak within 1 kb of the TSS; Zou et al., 2024), about
+  11 MB in all, and checks their MD5. ChIP-Atlas regenerates its target gene files when it adds
+  experiments, so a later download can differ (the script then warns); the paper used the files
+  dated 2 February 2025 on the ChIP-Atlas server (downloaded on 2026-12-08). From these,
+  `mcr_only_enrichment.R` takes the experiments on SCLC lines: ASCL1, 7 experiments on DMS 53,
+  NCI-H128, NCI-H1963, NCI-H2107 and NCI-H889; NEUROD1, 8 on DMS 53, NCI-H446, NCI-H524 and
+  NCI-H82; POU2F3, 23 on COR-L311, NCI-H1048, NCI-H211 and NCI-H526. ChIP-Atlas has no INSM1
+  data.
 
 - **Extracted mHap files** (Supplementary S.7): `code/A6/extract_windows.py` reads the mHap files
   of the 171 lines from `data/interim/ccle_mhap/` (`<SRX>.mhap.gz` with the `.tbi` index, as in the
@@ -336,7 +359,19 @@ Rscript code/A5/figure_decomposition.R
 Rscript code/A5/figure4a_tests_reads.R results/A5_ccle/figure4a
 Rscript code/A5/figure4.R results/A5_ccle/figure4
 Rscript code/A5/mcr_only_robustness.R results/A5_ccle/mcr_only_robustness
+bash code/data/download_a5_refs.sh
+Rscript code/A5/promoter_annotation.R results/A5_ccle/annotation
+Rscript code/A5/per_gene_expression_cor.R results/A5_ccle/per_gene_cor
+Rscript code/A5/mcr_only_enrichment.R results/A5_ccle/mcr_only_enrichment
+python code/A5/figure_s4_1.py results/A5_ccle/per_gene_cor results/A5_ccle/per_gene_cor/FigureS4.1
+python code/A5/figure_s4_2.py results/A5_ccle/mcr_only_enrichment results/A5_ccle/mcr_only_enrichment/FigureS4.2
 ```
+
+The last five commands make Supplementary Figures S4.1 and S4.2 and the numbers of the last two
+paragraphs of Supplementary S.4. `per_gene_expression_cor.R` needs the output of
+`promoter_annotation.R` and takes about 5 minutes on one thread (200 permutations of the lines);
+`mcr_only_enrichment.R` needs `results/A5_ccle/decompose_chalm` and `results/A5_ccle/annotation`.
+The figure scripts run in the `cpel` environment and use Arial where it is installed.
 
 ## mHapSuite options of the CCLE analysis
 
