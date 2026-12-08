@@ -19,7 +19,7 @@ fits with the corrected estimator of mHapCPEL commit 6d8e3eb (see Setup).
 | mHapSuite options behind the CCLE promoter metrics | `code/A8/` |
 | Supplementary S.3 (eleven empirical metrics on the simulated reads, mixture scenario M, CPEL fits under a mixture), Supplementary Figures S3.1 and S3.2, the empirical sheets of Supplementary Table S3 | `code/A4/` |
 | Supplementary S.6 (read placement: WGBS-like and RRBS-like reads), Supplementary Figures S6.1 and S6.2, Supplementary Table S6 | `code/A3/` |
-| Supplementary S.7 (expression associations missed by MML, simulated from the CCLE cell lines), Supplementary Figure S7.1, Supplementary Table S7 | `code/A6/` |
+| Supplementary S.7 (expression associations missed by MML, simulated from the CCLE cell lines; tests on CPEL-based metrics; reads from other distributions), Supplementary Figures S7.1 and S7.2, Supplementary Table S7 | `code/A6/` |
 | Update of the stored CPEL fits with the corrected estimator (mHapCPEL 6d8e3eb) | `code/fix/` |
 | Tests of the mHapCPEL implementation against the equations of the paper | `code/tests/` |
 
@@ -100,6 +100,13 @@ code/
                          tests per gene, Benjamini-Hochberg
     summarize_a6.py      power, FDR and calibration; variation of the drivers; simulated versus real metrics
     figure_s7.py         Supplementary Figure S7.1
+    cpel_tests.py        tests on CPEL-based metrics: the reads of simulate.py regenerated, every window
+                         and line refitted in every scenario and replicate, tests paired with simulate.py
+    bench_cpel_fits.py   timing benchmark of those fits
+    misspec_check.py     reads drawn from CPEL, a Markov chain with site-specific levels or a
+                         two-population mixture: bias and across-line correlation of the empirical and
+                         CPEL-based metrics with their region-level values
+    figure_s7_2.py       Supplementary Figure S7.2, and the paired power differences
     build_table_s7.py    Supplementary Table S7 (spreadsheet; needs openpyxl)
   fix/                 corrected CPEL estimator (mHapCPEL 6d8e3eb) applied to the stored fits
     polish_runs.py       A1 and A4 runs: refits, model-based metrics and tests
@@ -284,6 +291,12 @@ python code/A6/fit_windows.py $R/windows_N10.pkl $R/fits_N10.npz --workers 32 --
 python code/A6/simulate.py $R/windows_N10.pkl $R/fits_N10.npz $R/sim --reps 20 --workers 16 --seed 2026120706
 python code/A6/summarize_a6.py $R/fits_N10.npz $R/sim
 python code/A6/figure_s7.py $R/tables/A6_power.csv $R/figures --R2 0.1
+python code/A6/bench_cpel_fits.py $R/windows_N10.pkl $R/fits_N10.npz $R/bench_cpel --windows 100 --workers 64
+for st in reads fit tests summary; do
+    python code/A6/cpel_tests.py $st $R/windows_N10.pkl $R/fits_N10.npz $R/sim $R/cpel --reps 20 --workers 64
+done
+python code/A6/misspec_check.py $R/windows_N10.pkl $R/fits_N10.npz $R/misspec --windows 200 --workers 32
+python code/A6/figure_s7_2.py $R/cpel $R/misspec $R/figures --R2 0.1 --lines 171
 python code/A6/build_table_s7.py $R $R/tables/Supplementary_Table_S7.xlsx
 ```
 
@@ -292,6 +305,14 @@ checkout can be given with `MHAPCPEL_SRC=<its src folder>`). The fit computes th
 enumerating the 1,024 methylation patterns of a window; `--check` compares it, and the empirical
 and population values of the metrics, with mHapCPEL on 200 random window and line pairs. In the paper, 2,041
 of the 3,000 promoters drawn had a qualifying window (313,935 fits).
+
+`cpel_tests.py` draws the reads of `simulate.py` again from the same random streams and checks that
+their empirical metrics and the rows of the empirical tests are unchanged, so the CPEL-based and the
+empirical tests use the same reads and expression values. Its fit stage refits every window and line
+in every scenario and replicate (18,836,100 fits, about 16 h on 64 workers); every stage skips the tasks
+already done, so an interrupted run can be restarted with the same commands. `misspec_check.py` takes
+200 random windows (92,280 fits, about 9 min on 32 workers). `build_table_s7.py` adds the CPEL-based
+tests and the sheets of the misspecification check when `$R/cpel` and `$R/misspec` exist.
 
 ## WGBS atlas (Figure 3, Supplementary S.5)
 
