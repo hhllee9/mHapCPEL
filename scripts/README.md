@@ -8,11 +8,13 @@ Run every command from this folder (`scripts/`). Inputs go to `data/raw/` and ou
 `results/`; of these, only the small inputs of the CCLE analysis in `data/raw/ccle_expression/`
 are tracked. The folder names follow the items of the response to the reviewers (A1
 simulations, A2 WGBS atlas, A3 read placement, A4 read-pair and concordance metrics, A5 CCLE cell
-lines, A6 expression association simulation, A7 implementation tests, A8 mHapSuite options); `fix` holds the update of the stored CPEL
+lines, A6 expression association simulation, A7 implementation tests, A8 mHapSuite options); `F1` redoes
+Figure 1; `fix` holds the update of the stored CPEL
 fits with the corrected estimator of mHapCPEL commit 6d8e3eb (see Setup).
 
 | Paper | Scripts |
 |---|---|
+| Figure 1 (the five metrics over the CPEL parameters; reads and table of panel F) | `code/F1/` |
 | Supplementary S.1 and S.2 (seeded simulations), Figure 2, Supplementary Figures S1.1 to S1.3 and S2.1, Supplementary Table S3 | `code/sim/` |
 | Figure 3, Section 3.3, Supplementary S.5 and Figure S5.1 (CHALM versus MML + MCR in the WGBS atlas) | `code/A2/`, `code/atlas_submitted/get_meth.py` |
 | Figure 4, Supplementary S.4, Supplementary Tables S4 and S5, Supplementary Figures S4.1 and S4.2 (lung cancer cell lines of the CCLE) | `code/A5/`, `code/CCLE_submitted/cmd_mHapSuite_CCLE_lung.sh`, `code/data/download_a5_refs.sh` |
@@ -30,6 +32,14 @@ code/
   MHAPCPEL_COMMIT      mHapCPEL commit the simulations were run with (905ffea; CPEL fits updated
                        with 6d8e3eb, see Setup)
   patches/             mHapCPEL_qfdrp_per_pair.patch: the change from 905ffea to e1bafc9 (qFDRP)
+  F1/                  Figure 1 (one region of four CpG sites)
+    f1lib.py             exact metrics by enumeration of the 16 states; empirical metrics of complete reads
+    landscape.py         panels A to E: exact values on the 2000 x 2000 grid of ../Stat_para, closed-form
+                         checks, and the mHapCPEL functions of 72e636a and 6d8e3eb on the same grid
+    panel_f.py           panel F: metrics of the drawn reads, exact values, sampling ranges with 16 reads
+    panelF_reads_published.json  the 16 reads drawn at each of the five points of the submitted panel F
+    figure1.py           Figure 1 from the exact values, all heatmaps on one colour scale from 0 to 1
+    check_legacy.py      error maps of the mHapCPEL functions against the exact values
   sim/                 seeded Monte Carlo simulations (Supplementary S.1 and S.2)
     make_settings.py     writes settings_A1.tsv (scenarios of Supplementary Table S1 x designs)
     settings_A1.tsv      the 60 settings that were run
@@ -153,6 +163,8 @@ git clone https://github.com/hhllee9/mHapCPEL.git code/mHapCPEL_qfdrp
 git -C code/mHapCPEL_qfdrp checkout e1bafc9f9a7599358f73d30d6b67ebf014856fc7
 git clone https://github.com/hhllee9/mHapCPEL.git code/mHapCPEL_fix
 git -C code/mHapCPEL_fix checkout 6d8e3eb
+git clone https://github.com/hhllee9/mHapCPEL.git code/mHapCPEL_72e636a   # code/F1 only
+git -C code/mHapCPEL_72e636a checkout 72e636a
 ```
 
 The simulations were run with mHapCPEL at commit 905ffea (A1, A3) and e1bafc9 (A4). Commit
@@ -165,6 +177,9 @@ random numbers, this gives the same results as rerunning the simulations with 6d
 the scripts check by rerunning random replicates with their seeds. All model-based results in
 the paper come from the updated runs (`results/*_fix`). Without network access, applying `code/patches/mHapCPEL_qfdrp_per_pair.patch` to a copy
 of `code/mHapCPEL` gives the same files.
+
+Commit 72e636a (2026-07-01, the first public commit) is used only by `code/F1`, which compares
+the closed-form functions that drew Figure 1 with the exact values.
 
 Other software: R 4.6.1 with ggplot2 4.0.3, patchwork 1.3.2, ggbeeswarm 0.7.3 and GenomicRanges
 1.64.0 and BSgenome.Hsapiens.UCSC.hg19 1.4.3 (Bioconductor); mHapSuite 2.1 (Java 8); htslib (bgzip, tabix); bedtools 2.x.
@@ -223,6 +238,30 @@ Other software: R 4.6.1 with ggplot2 4.0.3, patchwork 1.3.2, ggbeeswarm 0.7.3 an
   of samples by cell type and source tissue; and, in `data/raw/atlas_promoter_summary/`, the
   mHapSuite stat output of each group from `code/atlas_submitted/get_meth.py`
   (`<group>.tsv.gz`).
+
+## Figure 1 (metrics over the CPEL parameters)
+
+Panels A to E of the submitted Figure 1 were drawn by `../Stat_para/Statistics_Parameters.py` and
+`../Stat_para/plot.py`, which evaluate the closed-form functions of `src/Inference.py` at every point
+of a 2000 x 2000 grid (alpha and beta from -8 to 8, four CpG sites). Panel F had no script: its reads
+are transcribed from the submitted figure into `code/F1/panelF_reads_published.json`. The scripts in
+`code/F1` compute the five metrics exactly, by enumeration of the 16 methylation states, and compare
+them with the functions of mHapCPEL 72e636a and 6d8e3eb.
+
+```bash
+python code/F1/landscape.py results/F1_landscape --step 1    # about 1 h on one thread
+python code/F1/panel_f.py results/F1_landscape
+python code/F1/figure1.py results/F1_landscape results/F1_landscape/Figure1_redrawn
+python code/F1/check_legacy.py results/F1_landscape results/F1_landscape/Figure1_errors
+```
+
+The closed forms of PDR and CHALM agree with the enumeration to 1e-14, and MCR is at most 0.747 with
+four CpG sites (`range_summary.tsv`, `closed_form_check.tsv`). Over the full grid, the functions of
+72e636a differ from the exact values by at most 1.1e-3 (NME) and 2.6e-4 (MML and MCR), at alpha > 0
+and beta > 5, and those of 6d8e3eb by at most 5.9e-9 (`legacy_errors.tsv`). In the table of panel F,
+the observed values are the metrics of the 16 reads drawn and the theoretical values the exact ones;
+with 16 reads the observed NME is biased low, for example 0.80 on average at (0, 0) against 1.00
+(`panel_f_table.tsv`). `figure1.py` uses Arial when it is installed.
 
 ## Simulations (Supplementary S.1 and S.2, Figure 2, Supplementary Table S3)
 
